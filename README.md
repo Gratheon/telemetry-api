@@ -51,6 +51,10 @@ Most flexible and type-safe for web-app, not versioned. Available at `/graphql` 
 - `addPopulationMetric(hiveId, fields, inspectionId, timestamp)` - Add population data
 - `setAnomalyFeedback(id, feedback)` - Save what has really happened
 
+Queries and mutations with a `hiveId` answer "Hive not found" (code 4007) if the hive does not belong to the user in
+`internal-userId`. graphql-router always sends it. Internal services that send no user (alerts for metric rules,
+image-splitter for population metrics) are trusted and not checked.
+
 See [schema.graphql](schema.graphql) for full API specification.
 
 ### REST API
@@ -59,6 +63,8 @@ Legacy API intended for IoT devices, versioned. Available at `/iot/v1/metrics`.
 **POST /iot/v1/metrics**
 - Accepts single metric or array of metrics
 - Requires Bearer token authentication
+- All hives must belong to the user of the token, otherwise the whole request gets 403 and nothing is saved
+- Answers 503 if swarm-api cannot be asked about hives
 - Supports batch operations (up to 1000 metrics per request)
 
 Example:

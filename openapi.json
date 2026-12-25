@@ -349,8 +349,28 @@
               }
             }
           },
+          "403": {
+            "description": "A hive does not belong to the user of the API token. Nothing from the request is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Unexpected server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Hive access cannot be checked right now, retry later.",
             "content": {
               "application/json": {
                 "schema": {
@@ -432,8 +452,28 @@
               }
             }
           },
+          "403": {
+            "description": "A hive does not belong to the user of the API token. Nothing from the request is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Unexpected server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Hive access cannot be checked right now, retry later.",
             "content": {
               "application/json": {
                 "schema": {

@@ -17,5 +17,6 @@ const (
 	ErrorCodeBoxIDMissing       = 4004
 	ErrorCodePositiveValuesOnly = 4005
 	ErrorCodeInvalidInput       = 4006
+	ErrorCodeHiveNotFound       = 4007
 	ErrorCodeInternal           = 5000
 )

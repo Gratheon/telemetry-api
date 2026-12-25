@@ -108,6 +108,10 @@ func toPopulationMetricsList(records []telemetry.PopulationMetricRecord) *model.
 
 // AddMetric is the resolver for the addMetric field.
 func (r *mutationResolver) AddMetric(ctx context.Context, hiveID string, fields model.MetricSetInput) (model.AddMetricResult, error) {
+	if err := r.requireHive(ctx, hiveID); err != nil {
+		return wrapKnownError(err), nil
+	}
+
 	err := telemetry.AddIoTMetrics(ctx, r.Store, []telemetry.RESTMetricInput{{
 		HiveID: telemetry.JSONID(hiveID),
 		Fields: telemetry.MetricFields{
@@ -135,6 +139,9 @@ func (r *mutationResolver) AddPopulationMetric(ctx context.Context, hiveID strin
 		return graphqlTelemetryError(telemetry.ErrorCodeInvalidInput, "Fields are required"), nil
 	}
 
+	if err := r.requireHive(ctx, hiveID); err != nil {
+		return wrapKnownError(err), nil
+	}
 	if err := r.Store.WritePopulationMetrics(ctx, hiveID, payload, inspectionID, timestamp); err != nil {
 		return wrapKnownError(err), nil
 	}
@@ -190,6 +197,9 @@ func (r *queryResolver) TemperatureCelsius(ctx context.Context, hiveID string, t
 		rangeMin = *timeRangeMin
 	}
 
+	if err := r.requireHive(ctx, hiveID); err != nil {
+		return wrapKnownError(err), nil
+	}
 	points, err := r.Store.ReadMetrics(ctx, hiveID, rangeMin, "temperatureCelsius", maxPoints)
 	if err != nil {
 		return wrapKnownError(err), nil
@@ -211,6 +221,9 @@ func (r *queryResolver) HumidityPercent(ctx context.Context, hiveID string, time
 		rangeMin = *timeRangeMin
 	}
 
+	if err := r.requireHive(ctx, hiveID); err != nil {
+		return wrapKnownError(err), nil
+	}
 	points, err := r.Store.ReadMetrics(ctx, hiveID, rangeMin, "humidityPercent", maxPoints)
 	if err != nil {
 		return wrapKnownError(err), nil
@@ -232,6 +245,9 @@ func (r *queryResolver) WeightKg(ctx context.Context, hiveID string, timeRangeMi
 		rangeMin = *timeRangeMin
 	}
 
+	if err := r.requireHive(ctx, hiveID); err != nil {
+		return wrapKnownError(err), nil
+	}
 	points, err := r.Store.ReadMetrics(ctx, hiveID, rangeMin, "weightKg", maxPoints)
 	if err != nil {
 		return wrapKnownError(err), nil
@@ -253,6 +269,9 @@ func (r *queryResolver) WeightKgAggregated(ctx context.Context, hiveID string, d
 		aggregationValue = aggregation.String()
 	}
 
+	if err := r.requireHive(ctx, hiveID); err != nil {
+		return wrapKnownError(err), nil
+	}
 	points, err := r.Store.ReadAggregatedWeightMetrics(ctx, hiveID, days, aggregationValue)
 	if err != nil {
 		return wrapKnownError(err), nil
@@ -262,6 +281,9 @@ func (r *queryResolver) WeightKgAggregated(ctx context.Context, hiveID string, d
 
 // EntranceMovementToday is the resolver for the entranceMovementToday field.
 func (r *queryResolver) EntranceMovementToday(ctx context.Context, hiveID string, boxID string) (*model.BeeMovementInOutResult, error) {
+	if err := r.requireHive(ctx, hiveID); err != nil {
+		return nil, errors.New(*wrapKnownError(err).Message)
+	}
 	result, err := r.Store.ReadAggregatedMetricsFromToday(ctx, hiveID, boxID)
 	if err != nil {
 		return nil, err
@@ -282,6 +304,9 @@ func (r *queryResolver) EntranceMovementToday(ctx context.Context, hiveID string
 
 // EntranceMovement is the resolver for the entranceMovement field.
 func (r *queryResolver) EntranceMovement(ctx context.Context, hiveID string, boxID *string, timeFrom time.Time, timeTo time.Time) (model.EntranceMovementResult, error) {
+	if err := r.requireHive(ctx, hiveID); err != nil {
+		return wrapKnownError(err), nil
+	}
 	records, err := r.Store.ReadEntranceMovement(ctx, hiveID, boxID, timeFrom, timeTo)
 	if err != nil {
 		return wrapKnownError(err), nil
@@ -303,6 +328,9 @@ func (r *queryResolver) PopulationMetrics(ctx context.Context, hiveID string, da
 		return graphqlTelemetryError(telemetry.ErrorCodeInvalidTimeRange, "Days cannot exceed 730"), nil
 	}
 
+	if err := r.requireHive(ctx, hiveID); err != nil {
+		return wrapKnownError(err), nil
+	}
 	records, err := r.Store.ReadPopulationMetrics(ctx, hiveID, daysToQuery)
 	if err != nil {
 		return wrapKnownError(err), nil

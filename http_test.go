@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 )
 
 type integrationStoreMock struct {
+	mu                  sync.Mutex // GraphQL fields are resolved concurrently
 	metricPoints        []telemetry.MetricPoint
 	aggregatedWeight    []telemetry.MetricPoint
 	entranceMovements   []telemetry.EntranceMovementRecord
@@ -32,6 +34,8 @@ func (m *integrationStoreMock) Ping(context.Context) error { return nil }
 func (m *integrationStoreMock) Close() error               { return nil }
 
 func (m *integrationStoreMock) ReadMetrics(_ context.Context, _ string, rangeMin int, field string, maxPoints *int) ([]telemetry.MetricPoint, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.lastReadMetricField = field
 	m.lastReadMetricRange = rangeMin
 	m.lastReadMaxPoints = maxPoints

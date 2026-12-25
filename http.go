@@ -52,8 +52,10 @@ func newHTTPHandler(cfg config, store appStore, logrusInstance *logrus.Logger) h
 	})
 	router.Handle("/metrics", telemetrymetrics.Handler())
 
-	resolver := &graph.Resolver{Store: store, Anomalies: store, Hives: swarmClient{url: cfg.SwarmAPIURL}}
+	hives := swarmClient{url: cfg.SwarmAPIURL}
+	resolver := &graph.Resolver{Store: store, Anomalies: store, Hives: hives}
 	server := handler.NewDefaultServer(generated.NewExecutableSchema(generated.Config{Resolvers: resolver}))
+	server.AroundOperations(graph.HiveAccessMiddleware)
 	server.AroundFields(telemetrymetrics.GraphQLResolverMiddleware)
 
 	router.With(requireInternalCaller).Handle("/graphql", server)
@@ -62,19 +64,19 @@ func newHTTPHandler(cfg config, store appStore, logrusInstance *logrus.Logger) h
 	router.With(func(next http.Handler) http.Handler {
 		return authenticateAPIToken(cfg, next)
 	}).Post("/iot/v1/metrics", func(w http.ResponseWriter, r *http.Request) {
-		handleRESTMetrics(w, r, store)
+		handleRESTMetrics(w, r, cfg, store, hives)
 	})
 
 	router.With(func(next http.Handler) http.Handler {
 		return authenticateAPIToken(cfg, next)
 	}).Post("/entrance/v1/movement", func(w http.ResponseWriter, r *http.Request) {
-		handleRESTEntranceMovement(w, r, store)
+		handleRESTEntranceMovement(w, r, cfg, store, hives)
 	})
 
 	return router
 }
 
-func handleRESTMetrics(w http.ResponseWriter, r *http.Request, store telemetry.Store) {
+func handleRESTMetrics(w http.ResponseWriter, r *http.Request, cfg config, store telemetry.Store, hives telemetry.HiveAccess) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
@@ -87,6 +89,15 @@ func handleRESTMetrics(w http.ResponseWriter, r *http.Request, store telemetry.S
 		return
 	}
 
+	hiveIDs := make([]string, 0, len(payloads))
+	for _, payload := range payloads {
+		hiveIDs = append(hiveIDs, string(payload.HiveID))
+	}
+	if err := requireTokenHives(r.Context(), cfg, hives, hiveIDs); err != nil {
+		handleRESTError(w, err)
+		return
+	}
+
 	if err := telemetry.AddIoTMetrics(r.Context(), store, payloads); err != nil {
 		handleRESTError(w, err)
 		return
@@ -95,7 +106,7 @@ func handleRESTMetrics(w http.ResponseWriter, r *http.Request, store telemetry.S
 	writeJSON(w, http.StatusOK, map[string]string{"message": "OK"})
 }
 
-func handleRESTEntranceMovement(w http.ResponseWriter, r *http.Request, store telemetry.Store) {
+func handleRESTEntranceMovement(w http.ResponseWriter, r *http.Request, cfg config, store telemetry.Store, hives telemetry.HiveAccess) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
@@ -105,6 +116,15 @@ func handleRESTEntranceMovement(w http.ResponseWriter, r *http.Request, store te
 	payloads, err := decodeEntranceMovementPayloads(body)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	hiveIDs := make([]string, 0, len(payloads))
+	for _, payload := range payloads {
+		hiveIDs = append(hiveIDs, string(payload.HiveID))
+	}
+	if err := requireTokenHives(r.Context(), cfg, hives, hiveIDs); err != nil {
+		handleRESTError(w, err)
 		return
 	}
 

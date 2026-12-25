@@ -16,6 +16,7 @@ func newProdLikeHandler(cfg config, store *integrationStoreMock) http.Handler {
 }
 
 func TestGraphQLAccess(t *testing.T) {
+	swarm := newSwarmStub(t, map[string]string{"7": "2"})
 	const addMetric = `{"query":"mutation { addMetric(hiveId: \"7\", fields: {weightKg: 1}) { __typename } }"}`
 
 	testCases := []struct {
@@ -50,7 +51,7 @@ func TestGraphQLAccess(t *testing.T) {
 				request.Header.Set(key, value)
 			}
 			response := httptest.NewRecorder()
-			newProdLikeHandler(config{}, store).ServeHTTP(response, request)
+			newProdLikeHandler(config{SwarmAPIURL: swarm.URL}, store).ServeHTTP(response, request)
 
 			if response.Code != tc.wantStatus {
 				t.Fatalf("expected %d, got %d: %s", tc.wantStatus, response.Code, response.Body.String())
@@ -83,6 +84,7 @@ func TestRESTTestToken(t *testing.T) {
 		_, _ = w.Write([]byte(`{"data":{"validateApiToken":{"id":"2"}}}`))
 	}))
 	defer userCycle.Close()
+	swarm := newSwarmStub(t, map[string]string{"7": "2"})
 
 	testCases := []struct {
 		name          string
@@ -108,7 +110,7 @@ func TestRESTTestToken(t *testing.T) {
 				request.Header.Set(key, value)
 			}
 			response := httptest.NewRecorder()
-			cfg := config{TestAuthBypassEnabled: tc.bypassEnabled, UserCycleURL: userCycle.URL}
+			cfg := config{TestAuthBypassEnabled: tc.bypassEnabled, UserCycleURL: userCycle.URL, SwarmAPIURL: swarm.URL}
 			newProdLikeHandler(cfg, &integrationStoreMock{}).ServeHTTP(response, request)
 			if response.Code != tc.wantStatus {
 				t.Fatalf("expected %d, got %d: %s", tc.wantStatus, response.Code, response.Body.String())
