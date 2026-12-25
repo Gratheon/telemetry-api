@@ -34,7 +34,7 @@ Main goal and feature is [described in Notion](https://gratheon.notion.site/Tele
 This service provides two types of APIs:
 
 ### GraphQL API
-Most flexible and type-safe for web-app, not versioned. Available at `/graphql`.
+Most flexible and type-safe for web-app, not versioned. Available at `/graphql` for internal services only; public clients go through graphql-router.
 
 #### Query Operations
 - `temperatureCelsius(hiveId, timeRangeMin)` - Get temperature metrics

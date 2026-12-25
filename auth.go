@@ -20,6 +20,9 @@ const (
 
 func validateAPIToken(ctx context.Context, cfg config, token string) (string, error) {
 	if token == testToken {
+		if !cfg.TestAuthBypassEnabled {
+			return "", nil
+		}
 		return testUserID, nil
 	}
 

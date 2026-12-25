@@ -15,12 +15,10 @@ func rootHandler(w http.ResponseWriter, _ *http.Request) {
 </head>
 <body>
   <h1>Telemetry API</h1>
-  <p>Telemetry collection and GraphQL query service.</p>
+  <p>Telemetry collection service.</p>
   <ul>
     <li><code>GET /health</code></li>
     <li><code>GET /metrics</code></li>
-    <li><code>GET /graphql</code></li>
-    <li><code>POST /graphql</code></li>
     <li><code>POST /iot/v1/metrics</code></li>
     <li><code>POST /entrance/v1/movement</code></li>
   </ul>

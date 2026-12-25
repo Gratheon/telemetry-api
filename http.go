@@ -51,8 +51,8 @@ func newHTTPHandler(cfg config, store telemetry.Store, logrusInstance *logrus.Lo
 	server := handler.NewDefaultServer(generated.NewExecutableSchema(generated.Config{Resolvers: resolver}))
 	server.AroundFields(telemetrymetrics.GraphQLResolverMiddleware)
 
-	router.Handle("/graphql", server)
-	router.Get("/graphql", playground.Handler("GraphQL playground", "/graphql"))
+	router.With(requireInternalCaller).Handle("/graphql", server)
+	router.With(requireInternalCaller).Get("/graphql", playground.Handler("GraphQL playground", "/graphql"))
 
 	router.With(func(next http.Handler) http.Handler {
 		return authenticateAPIToken(cfg, next)
