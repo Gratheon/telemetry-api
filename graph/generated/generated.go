@@ -51,6 +51,22 @@ type ComplexityRoot struct {
 		Message func(childComplexity int) int
 	}
 
+	Anomaly struct {
+		ChangeValue func(childComplexity int) int
+		EndedAt     func(childComplexity int) int
+		Feedback    func(childComplexity int) int
+		HiveID      func(childComplexity int) int
+		ID          func(childComplexity int) int
+		Kind        func(childComplexity int) int
+		MetricType  func(childComplexity int) int
+		Score       func(childComplexity int) int
+		StartedAt   func(childComplexity int) int
+	}
+
+	AnomalyList struct {
+		Anomalies func(childComplexity int) int
+	}
+
 	BeeMovementInOutResult struct {
 		AvgSpeed        func(childComplexity int) int
 		BeeInteractions func(childComplexity int) int
@@ -94,6 +110,7 @@ type ComplexityRoot struct {
 	Mutation struct {
 		AddMetric           func(childComplexity int, hiveID string, fields model.MetricSetInput) int
 		AddPopulationMetric func(childComplexity int, hiveID string, fields model.PopulationMetricInput, inspectionID *string, timestamp *time.Time) int
+		SetAnomalyFeedback  func(childComplexity int, id string, feedback *model.AnomalyFeedback) int
 	}
 
 	PopulationMetric struct {
@@ -109,6 +126,7 @@ type ComplexityRoot struct {
 	}
 
 	Query struct {
+		Anomalies             func(childComplexity int, hiveIds []string, timeFrom time.Time, timeTo time.Time) int
 		EntranceMovement      func(childComplexity int, hiveID string, boxID *string, timeFrom time.Time, timeTo time.Time) int
 		EntranceMovementToday func(childComplexity int, hiveID string, boxID string) int
 		HumidityPercent       func(childComplexity int, hiveID string, timeRangeMin *int, maxPoints *int) int
@@ -127,6 +145,7 @@ type ComplexityRoot struct {
 type MutationResolver interface {
 	AddMetric(ctx context.Context, hiveID string, fields model.MetricSetInput) (model.AddMetricResult, error)
 	AddPopulationMetric(ctx context.Context, hiveID string, fields model.PopulationMetricInput, inspectionID *string, timestamp *time.Time) (model.AddMetricResult, error)
+	SetAnomalyFeedback(ctx context.Context, id string, feedback *model.AnomalyFeedback) (model.AnomalyResult, error)
 }
 type QueryResolver interface {
 	TemperatureCelsius(ctx context.Context, hiveID string, timeRangeMin *int, maxPoints *int) (model.MetricListResult, error)
@@ -136,6 +155,7 @@ type QueryResolver interface {
 	EntranceMovementToday(ctx context.Context, hiveID string, boxID string) (*model.BeeMovementInOutResult, error)
 	EntranceMovement(ctx context.Context, hiveID string, boxID *string, timeFrom time.Time, timeTo time.Time) (model.EntranceMovementResult, error)
 	PopulationMetrics(ctx context.Context, hiveID string, days *int) (model.PopulationMetricsResult, error)
+	Anomalies(ctx context.Context, hiveIds []string, timeFrom time.Time, timeTo time.Time) (model.AnomalyListResult, error)
 }
 
 type executableSchema struct {
@@ -163,6 +183,76 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.AddMetricMessage.Message(childComplexity), true
+
+	case "Anomaly.changeValue":
+		if e.complexity.Anomaly.ChangeValue == nil {
+			break
+		}
+
+		return e.complexity.Anomaly.ChangeValue(childComplexity), true
+
+	case "Anomaly.endedAt":
+		if e.complexity.Anomaly.EndedAt == nil {
+			break
+		}
+
+		return e.complexity.Anomaly.EndedAt(childComplexity), true
+
+	case "Anomaly.feedback":
+		if e.complexity.Anomaly.Feedback == nil {
+			break
+		}
+
+		return e.complexity.Anomaly.Feedback(childComplexity), true
+
+	case "Anomaly.hiveId":
+		if e.complexity.Anomaly.HiveID == nil {
+			break
+		}
+
+		return e.complexity.Anomaly.HiveID(childComplexity), true
+
+	case "Anomaly.id":
+		if e.complexity.Anomaly.ID == nil {
+			break
+		}
+
+		return e.complexity.Anomaly.ID(childComplexity), true
+
+	case "Anomaly.kind":
+		if e.complexity.Anomaly.Kind == nil {
+			break
+		}
+
+		return e.complexity.Anomaly.Kind(childComplexity), true
+
+	case "Anomaly.metricType":
+		if e.complexity.Anomaly.MetricType == nil {
+			break
+		}
+
+		return e.complexity.Anomaly.MetricType(childComplexity), true
+
+	case "Anomaly.score":
+		if e.complexity.Anomaly.Score == nil {
+			break
+		}
+
+		return e.complexity.Anomaly.Score(childComplexity), true
+
+	case "Anomaly.startedAt":
+		if e.complexity.Anomaly.StartedAt == nil {
+			break
+		}
+
+		return e.complexity.Anomaly.StartedAt(childComplexity), true
+
+	case "AnomalyList.anomalies":
+		if e.complexity.AnomalyList.Anomalies == nil {
+			break
+		}
+
+		return e.complexity.AnomalyList.Anomalies(childComplexity), true
 
 	case "BeeMovementInOutResult.avgSpeed":
 		if e.complexity.BeeMovementInOutResult.AvgSpeed == nil {
@@ -363,6 +453,18 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Mutation.AddPopulationMetric(childComplexity, args["hiveId"].(string), args["fields"].(model.PopulationMetricInput), args["inspectionId"].(*string), args["timestamp"].(*time.Time)), true
 
+	case "Mutation.setAnomalyFeedback":
+		if e.complexity.Mutation.SetAnomalyFeedback == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setAnomalyFeedback_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.SetAnomalyFeedback(childComplexity, args["id"].(string), args["feedback"].(*model.AnomalyFeedback)), true
+
 	case "PopulationMetric.beeCount":
 		if e.complexity.PopulationMetric.BeeCount == nil {
 			break
@@ -404,6 +506,18 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.PopulationMetricsList.Metrics(childComplexity), true
+
+	case "Query.anomalies":
+		if e.complexity.Query.Anomalies == nil {
+			break
+		}
+
+		args, err := ec.field_Query_anomalies_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.Anomalies(childComplexity, args["hiveIds"].([]string), args["timeFrom"].(time.Time), args["timeTo"].(time.Time)), true
 
 	case "Query.entranceMovement":
 		if e.complexity.Query.EntranceMovement == nil {
@@ -627,7 +741,52 @@ type Query {
 	entranceMovementToday(hiveId: ID!, boxId: ID!): BeeMovementInOutResult
 	entranceMovement(hiveId: ID!, boxId: ID, timeFrom: DateTime!, timeTo: DateTime!): EntranceMovementResult
 	populationMetrics(hiveId: ID!, days: Int): PopulationMetricsResult
+
+	"""Unusual changes found automatically. Hives that do not belong to the user are skipped"""
+	anomalies(hiveIds: [ID!]!, timeFrom: DateTime!, timeTo: DateTime!): AnomalyListResult
 }
+
+enum AnomalyKind {
+	"""Weight lost within about 2 hours, e.g. a swarm, theft or honey extraction"""
+	SUDDEN_LOSS
+	"""Weight lost over several hours, e.g. robbing"""
+	GRADUAL_LOSS
+	GAIN
+	"""Weight changed and came back, e.g. an inspection or a storm"""
+	TEMPORARY
+}
+
+"""What the beekeeper says has really happened"""
+enum AnomalyFeedback {
+	SWARM
+	ROBBING
+	MY_WORK
+	SENSOR
+	NORMAL
+	OTHER
+}
+
+type Anomaly {
+	id: ID!
+	hiveId: ID!
+	"""Same values as in alert rules, currently only WEIGHT"""
+	metricType: String!
+	kind: AnomalyKind!
+	startedAt: DateTime!
+	endedAt: DateTime!
+	"""Difference between the values before and after, in units of the metric"""
+	changeValue: Float!
+	"""How many times larger the change is than the usual variation"""
+	score: Float!
+	feedback: AnomalyFeedback
+}
+
+type AnomalyList {
+	anomalies: [Anomaly!]!
+}
+
+union AnomalyListResult = AnomalyList | TelemetryError
+union AnomalyResult = Anomaly | TelemetryError
 
 enum AggregationType {
 	DAILY_AVG
@@ -716,6 +875,9 @@ type Mutation {
 		inspectionId: String
 		timestamp: DateTime
 	): AddMetricResult
+
+	"""Null removes the feedback"""
+	setAnomalyFeedback(id: ID!, feedback: AnomalyFeedback): AnomalyResult
 }
 
 type AddMetricMessage {
@@ -809,6 +971,30 @@ func (ec *executionContext) field_Mutation_addPopulationMetric_args(ctx context.
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_setAnomalyFeedback_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 string
+	if tmp, ok := rawArgs["id"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("id"))
+		arg0, err = ec.unmarshalNID2string(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["id"] = arg0
+	var arg1 *model.AnomalyFeedback
+	if tmp, ok := rawArgs["feedback"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("feedback"))
+		arg1, err = ec.unmarshalOAnomalyFeedback2ᚖgithubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyFeedback(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["feedback"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_Query___type_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
 	var err error
 	args := map[string]interface{}{}
@@ -821,6 +1007,39 @@ func (ec *executionContext) field_Query___type_args(ctx context.Context, rawArgs
 		}
 	}
 	args["name"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_anomalies_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	var arg0 []string
+	if tmp, ok := rawArgs["hiveIds"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("hiveIds"))
+		arg0, err = ec.unmarshalNID2ᚕstringᚄ(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["hiveIds"] = arg0
+	var arg1 time.Time
+	if tmp, ok := rawArgs["timeFrom"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("timeFrom"))
+		arg1, err = ec.unmarshalNDateTime2timeᚐTime(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["timeFrom"] = arg1
+	var arg2 time.Time
+	if tmp, ok := rawArgs["timeTo"]; ok {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("timeTo"))
+		arg2, err = ec.unmarshalNDateTime2timeᚐTime(ctx, tmp)
+		if err != nil {
+			return nil, err
+		}
+	}
+	args["timeTo"] = arg2
 	return args, nil
 }
 
@@ -1120,6 +1339,463 @@ func (ec *executionContext) fieldContext_AddMetricMessage_message(_ context.Cont
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Anomaly_id(ctx context.Context, field graphql.CollectedField, obj *model.Anomaly) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Anomaly_id(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ID, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNID2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Anomaly_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Anomaly",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Anomaly_hiveId(ctx context.Context, field graphql.CollectedField, obj *model.Anomaly) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Anomaly_hiveId(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.HiveID, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNID2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Anomaly_hiveId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Anomaly",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type ID does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Anomaly_metricType(ctx context.Context, field graphql.CollectedField, obj *model.Anomaly) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Anomaly_metricType(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.MetricType, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(string)
+	fc.Result = res
+	return ec.marshalNString2string(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Anomaly_metricType(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Anomaly",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Anomaly_kind(ctx context.Context, field graphql.CollectedField, obj *model.Anomaly) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Anomaly_kind(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Kind, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(model.AnomalyKind)
+	fc.Result = res
+	return ec.marshalNAnomalyKind2githubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyKind(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Anomaly_kind(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Anomaly",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type AnomalyKind does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Anomaly_startedAt(ctx context.Context, field graphql.CollectedField, obj *model.Anomaly) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Anomaly_startedAt(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.StartedAt, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(time.Time)
+	fc.Result = res
+	return ec.marshalNDateTime2timeᚐTime(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Anomaly_startedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Anomaly",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DateTime does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Anomaly_endedAt(ctx context.Context, field graphql.CollectedField, obj *model.Anomaly) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Anomaly_endedAt(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.EndedAt, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(time.Time)
+	fc.Result = res
+	return ec.marshalNDateTime2timeᚐTime(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Anomaly_endedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Anomaly",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DateTime does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Anomaly_changeValue(ctx context.Context, field graphql.CollectedField, obj *model.Anomaly) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Anomaly_changeValue(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.ChangeValue, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(float64)
+	fc.Result = res
+	return ec.marshalNFloat2float64(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Anomaly_changeValue(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Anomaly",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Anomaly_score(ctx context.Context, field graphql.CollectedField, obj *model.Anomaly) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Anomaly_score(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Score, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(float64)
+	fc.Result = res
+	return ec.marshalNFloat2float64(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Anomaly_score(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Anomaly",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Anomaly_feedback(ctx context.Context, field graphql.CollectedField, obj *model.Anomaly) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Anomaly_feedback(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Feedback, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*model.AnomalyFeedback)
+	fc.Result = res
+	return ec.marshalOAnomalyFeedback2ᚖgithubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyFeedback(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Anomaly_feedback(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Anomaly",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type AnomalyFeedback does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AnomalyList_anomalies(ctx context.Context, field graphql.CollectedField, obj *model.AnomalyList) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_AnomalyList_anomalies(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Anomalies, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.([]*model.Anomaly)
+	fc.Result = res
+	return ec.marshalNAnomaly2ᚕᚖgithubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyᚄ(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_AnomalyList_anomalies(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AnomalyList",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "id":
+				return ec.fieldContext_Anomaly_id(ctx, field)
+			case "hiveId":
+				return ec.fieldContext_Anomaly_hiveId(ctx, field)
+			case "metricType":
+				return ec.fieldContext_Anomaly_metricType(ctx, field)
+			case "kind":
+				return ec.fieldContext_Anomaly_kind(ctx, field)
+			case "startedAt":
+				return ec.fieldContext_Anomaly_startedAt(ctx, field)
+			case "endedAt":
+				return ec.fieldContext_Anomaly_endedAt(ctx, field)
+			case "changeValue":
+				return ec.fieldContext_Anomaly_changeValue(ctx, field)
+			case "score":
+				return ec.fieldContext_Anomaly_score(ctx, field)
+			case "feedback":
+				return ec.fieldContext_Anomaly_feedback(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type Anomaly", field.Name)
 		},
 	}
 	return fc, nil
@@ -2301,6 +2977,58 @@ func (ec *executionContext) fieldContext_Mutation_addPopulationMetric(ctx contex
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_setAnomalyFeedback(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Mutation_setAnomalyFeedback(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Mutation().SetAnomalyFeedback(rctx, fc.Args["id"].(string), fc.Args["feedback"].(*model.AnomalyFeedback))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(model.AnomalyResult)
+	fc.Result = res
+	return ec.marshalOAnomalyResult2githubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyResult(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Mutation_setAnomalyFeedback(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type AnomalyResult does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setAnomalyFeedback_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _PopulationMetric_t(ctx context.Context, field graphql.CollectedField, obj *model.PopulationMetric) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_PopulationMetric_t(ctx, field)
 	if err != nil {
@@ -2940,6 +3668,58 @@ func (ec *executionContext) fieldContext_Query_populationMetrics(ctx context.Con
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Query_populationMetrics_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_anomalies(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_anomalies(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Query().Anomalies(rctx, fc.Args["hiveIds"].([]string), fc.Args["timeFrom"].(time.Time), fc.Args["timeTo"].(time.Time))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(model.AnomalyListResult)
+	fc.Result = res
+	return ec.marshalOAnomalyListResult2githubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyListResult(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Query_anomalies(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type AnomalyListResult does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_anomalies_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -5039,6 +5819,52 @@ func (ec *executionContext) _AddMetricResult(ctx context.Context, sel ast.Select
 	}
 }
 
+func (ec *executionContext) _AnomalyListResult(ctx context.Context, sel ast.SelectionSet, obj model.AnomalyListResult) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case model.AnomalyList:
+		return ec._AnomalyList(ctx, sel, &obj)
+	case *model.AnomalyList:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._AnomalyList(ctx, sel, obj)
+	case model.TelemetryError:
+		return ec._TelemetryError(ctx, sel, &obj)
+	case *model.TelemetryError:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._TelemetryError(ctx, sel, obj)
+	default:
+		panic(fmt.Errorf("unexpected type %T", obj))
+	}
+}
+
+func (ec *executionContext) _AnomalyResult(ctx context.Context, sel ast.SelectionSet, obj model.AnomalyResult) graphql.Marshaler {
+	switch obj := (obj).(type) {
+	case nil:
+		return graphql.Null
+	case model.Anomaly:
+		return ec._Anomaly(ctx, sel, &obj)
+	case *model.Anomaly:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._Anomaly(ctx, sel, obj)
+	case model.TelemetryError:
+		return ec._TelemetryError(ctx, sel, &obj)
+	case *model.TelemetryError:
+		if obj == nil {
+			return graphql.Null
+		}
+		return ec._TelemetryError(ctx, sel, obj)
+	default:
+		panic(fmt.Errorf("unexpected type %T", obj))
+	}
+}
+
 func (ec *executionContext) _EntranceMovementResult(ctx context.Context, sel ast.SelectionSet, obj model.EntranceMovementResult) graphql.Marshaler {
 	switch obj := (obj).(type) {
 	case nil:
@@ -5125,6 +5951,121 @@ func (ec *executionContext) _AddMetricMessage(ctx context.Context, sel ast.Selec
 			out.Values[i] = graphql.MarshalString("AddMetricMessage")
 		case "message":
 			out.Values[i] = ec._AddMetricMessage_message(ctx, field, obj)
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var anomalyImplementors = []string{"Anomaly", "AnomalyResult"}
+
+func (ec *executionContext) _Anomaly(ctx context.Context, sel ast.SelectionSet, obj *model.Anomaly) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, anomalyImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Anomaly")
+		case "id":
+			out.Values[i] = ec._Anomaly_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "hiveId":
+			out.Values[i] = ec._Anomaly_hiveId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "metricType":
+			out.Values[i] = ec._Anomaly_metricType(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "kind":
+			out.Values[i] = ec._Anomaly_kind(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "startedAt":
+			out.Values[i] = ec._Anomaly_startedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "endedAt":
+			out.Values[i] = ec._Anomaly_endedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "changeValue":
+			out.Values[i] = ec._Anomaly_changeValue(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "score":
+			out.Values[i] = ec._Anomaly_score(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "feedback":
+			out.Values[i] = ec._Anomaly_feedback(ctx, field, obj)
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var anomalyListImplementors = []string{"AnomalyList", "AnomalyListResult"}
+
+func (ec *executionContext) _AnomalyList(ctx context.Context, sel ast.SelectionSet, obj *model.AnomalyList) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, anomalyListImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AnomalyList")
+		case "anomalies":
+			out.Values[i] = ec._AnomalyList_anomalies(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -5410,6 +6351,10 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_addPopulationMetric(ctx, field)
 			})
+		case "setAnomalyFeedback":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setAnomalyFeedback(ctx, field)
+			})
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -5668,6 +6613,25 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "anomalies":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_anomalies(ctx, field)
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Query___type(ctx, field)
@@ -5699,7 +6663,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 	return out
 }
 
-var telemetryErrorImplementors = []string{"TelemetryError", "EntranceMovementResult", "MetricListResult", "PopulationMetricsResult", "AddMetricResult"}
+var telemetryErrorImplementors = []string{"TelemetryError", "AnomalyListResult", "AnomalyResult", "EntranceMovementResult", "MetricListResult", "PopulationMetricsResult", "AddMetricResult"}
 
 func (ec *executionContext) _TelemetryError(ctx context.Context, sel ast.SelectionSet, obj *model.TelemetryError) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, telemetryErrorImplementors)
@@ -6063,6 +7027,70 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 
 // region    ***************************** type.gotpl *****************************
 
+func (ec *executionContext) marshalNAnomaly2ᚕᚖgithubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.Anomaly) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNAnomaly2ᚖgithubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomaly(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNAnomaly2ᚖgithubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomaly(ctx context.Context, sel ast.SelectionSet, v *model.Anomaly) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._Anomaly(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNAnomalyKind2githubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyKind(ctx context.Context, v interface{}) (model.AnomalyKind, error) {
+	var res model.AnomalyKind
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNAnomalyKind2githubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyKind(ctx context.Context, sel ast.SelectionSet, v model.AnomalyKind) graphql.Marshaler {
+	return v
+}
+
 func (ec *executionContext) unmarshalNBoolean2bool(ctx context.Context, v interface{}) (bool, error) {
 	res, err := graphql.UnmarshalBoolean(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -6093,6 +7121,21 @@ func (ec *executionContext) marshalNDateTime2timeᚐTime(ctx context.Context, se
 	return res
 }
 
+func (ec *executionContext) unmarshalNFloat2float64(ctx context.Context, v interface{}) (float64, error) {
+	res, err := graphql.UnmarshalFloatContext(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNFloat2float64(ctx context.Context, sel ast.SelectionSet, v float64) graphql.Marshaler {
+	res := graphql.MarshalFloatContext(v)
+	if res == graphql.Null {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			ec.Errorf(ctx, "the requested element is null which the schema does not allow")
+		}
+	}
+	return graphql.WrapContextMarshaler(ctx, res)
+}
+
 func (ec *executionContext) unmarshalNID2string(ctx context.Context, v interface{}) (string, error) {
 	res, err := graphql.UnmarshalID(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -6106,6 +7149,38 @@ func (ec *executionContext) marshalNID2string(ctx context.Context, sel ast.Selec
 		}
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNID2ᚕstringᚄ(ctx context.Context, v interface{}) ([]string, error) {
+	var vSlice []interface{}
+	if v != nil {
+		vSlice = graphql.CoerceList(v)
+	}
+	var err error
+	res := make([]string, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNID2string(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNID2ᚕstringᚄ(ctx context.Context, sel ast.SelectionSet, v []string) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNID2string(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) unmarshalNInt2int(ctx context.Context, v interface{}) (int, error) {
@@ -6422,6 +7497,36 @@ func (ec *executionContext) marshalOAggregationType2ᚖgithubᚗcomᚋGratheon�
 		return graphql.Null
 	}
 	return v
+}
+
+func (ec *executionContext) unmarshalOAnomalyFeedback2ᚖgithubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyFeedback(ctx context.Context, v interface{}) (*model.AnomalyFeedback, error) {
+	if v == nil {
+		return nil, nil
+	}
+	var res = new(model.AnomalyFeedback)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOAnomalyFeedback2ᚖgithubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyFeedback(ctx context.Context, sel ast.SelectionSet, v *model.AnomalyFeedback) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return v
+}
+
+func (ec *executionContext) marshalOAnomalyListResult2githubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyListResult(ctx context.Context, sel ast.SelectionSet, v model.AnomalyListResult) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._AnomalyListResult(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOAnomalyResult2githubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐAnomalyResult(ctx context.Context, sel ast.SelectionSet, v model.AnomalyResult) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._AnomalyResult(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOBeeMovementInOutResult2ᚖgithubᚗcomᚋGratheonᚋtelemetryᚑapiᚋgraphᚋmodelᚐBeeMovementInOutResult(ctx context.Context, sel ast.SelectionSet, v *model.BeeMovementInOutResult) graphql.Marshaler {

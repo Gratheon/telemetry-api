@@ -1,7 +1,7 @@
 # gratheon / telemetry-api 📊
 [![codecov](https://codecov.io/gh/Gratheon/telemetry-api/graph/badge.svg?token=YP2U3DZE0E)](https://codecov.io/gh/Gratheon/telemetry-api)
 
-Backend service responsible for logging metrics into timeseries database (influx).
+Backend service responsible for storing hive metrics in PostgreSQL and finding anomalies in them.
 Expected to run in the cloud and receive IoT data from beehives.
 
 Main goal and feature is [described in Notion](https://gratheon.notion.site/Telemetry-API-5d60632841534620ba56d1bb296af98b)
@@ -44,10 +44,12 @@ Most flexible and type-safe for web-app, not versioned. Available at `/graphql` 
 - `entranceMovementToday(hiveId, boxId)` - Get today's bee movement summary
 - `entranceMovement(hiveId, boxId, timeFrom, timeTo)` - Get bee movement history
 - `populationMetrics(hiveId, days)` - Get population metrics (bee count, drone count, varroa mites)
+- `anomalies(hiveIds, timeFrom, timeTo)` - Get unusual weight changes of hives that belong to the user
 
 #### Mutation Operations
 - `addMetric(hiveId, fields)` - Add IoT sensor metrics (temperature, humidity, weight)
 - `addPopulationMetric(hiveId, fields, inspectionId, timestamp)` - Add population data
+- `setAnomalyFeedback(id, feedback)` - Save what has really happened
 
 See [schema.graphql](schema.graphql) for full API specification.
 
@@ -71,6 +73,15 @@ Example:
   }
 }
 ```
+
+## Anomaly detection
+
+After every full hour `anomaly_job.go` refreshes hourly weights (`beehive_weight_hourly`), compares the change of the
+last hours of every hive with the same hours of the previous 14 days (`internal/anomaly`) and saves unusual ones to `hive_anomalies`.
+A hive needs at least 7 days of readings. Set `ANOMALY_JOB_ENABLED=false` to turn it off.
+
+Hive ownership is checked in swarm-api (`SWARM_API_URL`). The detector is tested on
+[a public dataset](internal/anomaly/testdata/README.md). Design: `docs/timeseries-anomaly-detection.md` in web-app.
 
 ## Database Schema
 

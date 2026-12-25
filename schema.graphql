@@ -15,7 +15,52 @@ type Query {
 	entranceMovementToday(hiveId: ID!, boxId: ID!): BeeMovementInOutResult
 	entranceMovement(hiveId: ID!, boxId: ID, timeFrom: DateTime!, timeTo: DateTime!): EntranceMovementResult
 	populationMetrics(hiveId: ID!, days: Int): PopulationMetricsResult
+
+	"""Unusual changes found automatically. Hives that do not belong to the user are skipped"""
+	anomalies(hiveIds: [ID!]!, timeFrom: DateTime!, timeTo: DateTime!): AnomalyListResult
 }
+
+enum AnomalyKind {
+	"""Weight lost within about 2 hours, e.g. a swarm, theft or honey extraction"""
+	SUDDEN_LOSS
+	"""Weight lost over several hours, e.g. robbing"""
+	GRADUAL_LOSS
+	GAIN
+	"""Weight changed and came back, e.g. an inspection or a storm"""
+	TEMPORARY
+}
+
+"""What the beekeeper says has really happened"""
+enum AnomalyFeedback {
+	SWARM
+	ROBBING
+	MY_WORK
+	SENSOR
+	NORMAL
+	OTHER
+}
+
+type Anomaly {
+	id: ID!
+	hiveId: ID!
+	"""Same values as in alert rules, currently only WEIGHT"""
+	metricType: String!
+	kind: AnomalyKind!
+	startedAt: DateTime!
+	endedAt: DateTime!
+	"""Difference between the values before and after, in units of the metric"""
+	changeValue: Float!
+	"""How many times larger the change is than the usual variation"""
+	score: Float!
+	feedback: AnomalyFeedback
+}
+
+type AnomalyList {
+	anomalies: [Anomaly!]!
+}
+
+union AnomalyListResult = AnomalyList | TelemetryError
+union AnomalyResult = Anomaly | TelemetryError
 
 enum AggregationType {
 	DAILY_AVG
@@ -104,6 +149,9 @@ type Mutation {
 		inspectionId: String
 		timestamp: DateTime
 	): AddMetricResult
+
+	"""Null removes the feedback"""
+	setAnomalyFeedback(id: ID!, feedback: AnomalyFeedback): AnomalyResult
 }
 
 type AddMetricMessage {

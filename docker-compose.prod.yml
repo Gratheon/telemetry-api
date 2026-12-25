@@ -8,6 +8,7 @@ services:
     environment:
       - PORT=8600
       - ENV_ID=prod
+      - SWARM_API_URL=http://127.0.0.1:8100
       - DD_ENV=prod
       - DD_PROFILING_ENABLED=true
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}

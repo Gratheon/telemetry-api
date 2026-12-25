@@ -38,6 +38,10 @@ func main() {
 
 	registerSchema(context.Background(), cfg, graphqlSchema)
 
+	if cfg.AnomalyJobEnabled {
+		go runAnomalyJob(context.Background(), store)
+	}
+
 	server := &http.Server{
 		Addr:              ":" + itoa(cfg.Port),
 		Handler:           newHTTPHandler(cfg, store, logrusInstance),

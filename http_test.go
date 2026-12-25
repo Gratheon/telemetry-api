@@ -22,6 +22,7 @@ type integrationStoreMock struct {
 	writtenMetrics      []telemetry.IoTMetricInput
 	writtenMovements    []telemetry.EntranceMovementInput
 	writtenPopulations  []telemetry.PopulationMetricRecord
+	anomalies           []telemetry.AnomalyRecord
 	lastReadMetricField string
 	lastReadMetricRange int
 	lastReadMaxPoints   *int

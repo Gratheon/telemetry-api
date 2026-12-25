@@ -13,6 +13,14 @@ type AddMetricResult interface {
 	IsAddMetricResult()
 }
 
+type AnomalyListResult interface {
+	IsAnomalyListResult()
+}
+
+type AnomalyResult interface {
+	IsAnomalyResult()
+}
+
 type EntranceMovementResult interface {
 	IsEntranceMovementResult()
 }
@@ -30,6 +38,29 @@ type AddMetricMessage struct {
 }
 
 func (AddMetricMessage) IsAddMetricResult() {}
+
+type Anomaly struct {
+	ID     string `json:"id"`
+	HiveID string `json:"hiveId"`
+	// Same values as in alert rules, currently only WEIGHT
+	MetricType string      `json:"metricType"`
+	Kind       AnomalyKind `json:"kind"`
+	StartedAt  time.Time   `json:"startedAt"`
+	EndedAt    time.Time   `json:"endedAt"`
+	// Difference between the values before and after, in units of the metric
+	ChangeValue float64 `json:"changeValue"`
+	// How many times larger the change is than the usual variation
+	Score    float64          `json:"score"`
+	Feedback *AnomalyFeedback `json:"feedback,omitempty"`
+}
+
+func (Anomaly) IsAnomalyResult() {}
+
+type AnomalyList struct {
+	Anomalies []*Anomaly `json:"anomalies"`
+}
+
+func (AnomalyList) IsAnomalyListResult() {}
 
 type BeeMovementInOutResult struct {
 	BeesIn          *float64   `json:"beesIn,omitempty"`
@@ -119,6 +150,10 @@ type TelemetryError struct {
 	Code    *string `json:"code,omitempty"`
 }
 
+func (TelemetryError) IsAnomalyListResult() {}
+
+func (TelemetryError) IsAnomalyResult() {}
+
 func (TelemetryError) IsEntranceMovementResult() {}
 
 func (TelemetryError) IsMetricListResult() {}
@@ -167,5 +202,103 @@ func (e *AggregationType) UnmarshalGQL(v interface{}) error {
 }
 
 func (e AggregationType) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+// What the beekeeper says has really happened
+type AnomalyFeedback string
+
+const (
+	AnomalyFeedbackSwarm   AnomalyFeedback = "SWARM"
+	AnomalyFeedbackRobbing AnomalyFeedback = "ROBBING"
+	AnomalyFeedbackMyWork  AnomalyFeedback = "MY_WORK"
+	AnomalyFeedbackSensor  AnomalyFeedback = "SENSOR"
+	AnomalyFeedbackNormal  AnomalyFeedback = "NORMAL"
+	AnomalyFeedbackOther   AnomalyFeedback = "OTHER"
+)
+
+var AllAnomalyFeedback = []AnomalyFeedback{
+	AnomalyFeedbackSwarm,
+	AnomalyFeedbackRobbing,
+	AnomalyFeedbackMyWork,
+	AnomalyFeedbackSensor,
+	AnomalyFeedbackNormal,
+	AnomalyFeedbackOther,
+}
+
+func (e AnomalyFeedback) IsValid() bool {
+	switch e {
+	case AnomalyFeedbackSwarm, AnomalyFeedbackRobbing, AnomalyFeedbackMyWork, AnomalyFeedbackSensor, AnomalyFeedbackNormal, AnomalyFeedbackOther:
+		return true
+	}
+	return false
+}
+
+func (e AnomalyFeedback) String() string {
+	return string(e)
+}
+
+func (e *AnomalyFeedback) UnmarshalGQL(v interface{}) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AnomalyFeedback(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid AnomalyFeedback", str)
+	}
+	return nil
+}
+
+func (e AnomalyFeedback) MarshalGQL(w io.Writer) {
+	fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+type AnomalyKind string
+
+const (
+	// Weight lost within about 2 hours, e.g. a swarm, theft or honey extraction
+	AnomalyKindSuddenLoss AnomalyKind = "SUDDEN_LOSS"
+	// Weight lost over several hours, e.g. robbing
+	AnomalyKindGradualLoss AnomalyKind = "GRADUAL_LOSS"
+	AnomalyKindGain        AnomalyKind = "GAIN"
+	// Weight changed and came back, e.g. an inspection or a storm
+	AnomalyKindTemporary AnomalyKind = "TEMPORARY"
+)
+
+var AllAnomalyKind = []AnomalyKind{
+	AnomalyKindSuddenLoss,
+	AnomalyKindGradualLoss,
+	AnomalyKindGain,
+	AnomalyKindTemporary,
+}
+
+func (e AnomalyKind) IsValid() bool {
+	switch e {
+	case AnomalyKindSuddenLoss, AnomalyKindGradualLoss, AnomalyKindGain, AnomalyKindTemporary:
+		return true
+	}
+	return false
+}
+
+func (e AnomalyKind) String() string {
+	return string(e)
+}
+
+func (e *AnomalyKind) UnmarshalGQL(v interface{}) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = AnomalyKind(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid AnomalyKind", str)
+	}
+	return nil
+}
+
+func (e AnomalyKind) MarshalGQL(w io.Writer) {
 	fmt.Fprint(w, strconv.Quote(e.String()))
 }

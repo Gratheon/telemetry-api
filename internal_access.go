@@ -33,7 +33,8 @@ func requireInternalCaller(next http.Handler) http.Handler {
 			return
 		}
 
-		next.ServeHTTP(w, r)
+		ctx := telemetry.WithUserID(r.Context(), strings.TrimSpace(r.Header.Get(internalUserIDHeader)))
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 

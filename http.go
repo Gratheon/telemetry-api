@@ -23,7 +23,12 @@ import (
 
 type userIDContextKey struct{}
 
-func newHTTPHandler(cfg config, store telemetry.Store, logrusInstance *logrus.Logger) http.Handler {
+type appStore interface {
+	telemetry.Store
+	telemetry.AnomalyStore
+}
+
+func newHTTPHandler(cfg config, store appStore, logrusInstance *logrus.Logger) http.Handler {
 	router := chi.NewRouter()
 	router.Use(chimiddleware.RequestID)
 	router.Use(logger.NewTraceMiddleware("telemetry-api"))
@@ -47,7 +52,7 @@ func newHTTPHandler(cfg config, store telemetry.Store, logrusInstance *logrus.Lo
 	})
 	router.Handle("/metrics", telemetrymetrics.Handler())
 
-	resolver := &graph.Resolver{Store: store}
+	resolver := &graph.Resolver{Store: store, Anomalies: store, Hives: swarmClient{url: cfg.SwarmAPIURL}}
 	server := handler.NewDefaultServer(generated.NewExecutableSchema(generated.Config{Resolvers: resolver}))
 	server.AroundFields(telemetrymetrics.GraphQLResolverMiddleware)
 

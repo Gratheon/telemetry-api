@@ -64,7 +64,7 @@ jobs:
     - name: Run integration tests
       run: |
         mkdir -p test-results
-        TEST_DB_DSN="host=localhost port=5308 user=test password=test dbname=telemetry-api sslmode=disable" go test -run TestPostgresStoreRoundTrip ./...
+        TEST_DB_DSN="host=localhost port=5308 user=test password=test dbname=telemetry-api sslmode=disable" go test -run 'TestPostgresStoreRoundTrip|TestAnomalyJobWithPostgres' ./...
     
     - name: Save test logs
       if: always()

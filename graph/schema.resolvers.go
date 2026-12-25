@@ -143,6 +143,39 @@ func (r *mutationResolver) AddPopulationMetric(ctx context.Context, hiveID strin
 	return &model.AddMetricMessage{Message: &message}, nil
 }
 
+// SetAnomalyFeedback is the resolver for the setAnomalyFeedback field.
+func (r *mutationResolver) SetAnomalyFeedback(ctx context.Context, id string, feedback *model.AnomalyFeedback) (model.AnomalyResult, error) {
+	notFound := graphqlTelemetryError(telemetry.ErrorCodeInvalidInput, "Anomaly not found")
+	anomalyID, err := strconv.ParseInt(id, 10, 64)
+	if err != nil {
+		return notFound, nil
+	}
+	record, err := r.Resolver.Anomalies.ReadAnomaly(ctx, anomalyID)
+	if err != nil {
+		return wrapKnownError(err), nil
+	}
+	if record == nil {
+		return notFound, nil
+	}
+	owned, err := r.Hives.OwnedHives(ctx, telemetry.UserID(ctx), []string{record.HiveID})
+	if err != nil {
+		return wrapKnownError(err), nil
+	}
+	if len(owned) == 0 {
+		return notFound, nil
+	}
+
+	record.Feedback = nil
+	if feedback != nil {
+		value := feedback.String()
+		record.Feedback = &value
+	}
+	if err := r.Resolver.Anomalies.SetAnomalyFeedback(ctx, anomalyID, record.Feedback); err != nil {
+		return wrapKnownError(err), nil
+	}
+	return toAnomaly(*record), nil
+}
+
 // TemperatureCelsius is the resolver for the temperatureCelsius field.
 func (r *queryResolver) TemperatureCelsius(ctx context.Context, hiveID string, timeRangeMin *int, maxPoints *int) (model.MetricListResult, error) {
 	if err := validateTimeRange(timeRangeMin); err != nil {
@@ -275,6 +308,25 @@ func (r *queryResolver) PopulationMetrics(ctx context.Context, hiveID string, da
 		return wrapKnownError(err), nil
 	}
 	return toPopulationMetricsList(records), nil
+}
+
+// Anomalies is the resolver for the anomalies field.
+func (r *queryResolver) Anomalies(ctx context.Context, hiveIds []string, timeFrom time.Time, timeTo time.Time) (model.AnomalyListResult, error) {
+	if len(hiveIds) > maxAnomalyHives {
+		return graphqlTelemetryError(telemetry.ErrorCodeInvalidInput, "Too many hives"), nil
+	}
+	owned, err := r.Hives.OwnedHives(ctx, telemetry.UserID(ctx), hiveIds)
+	if err != nil {
+		return wrapKnownError(err), nil
+	}
+	if len(owned) == 0 {
+		return toAnomalyList(nil), nil
+	}
+	records, err := r.Resolver.Anomalies.ReadAnomalies(ctx, owned, timeFrom, timeTo)
+	if err != nil {
+		return wrapKnownError(err), nil
+	}
+	return toAnomalyList(records), nil
 }
 
 // Mutation returns generated.MutationResolver implementation.
