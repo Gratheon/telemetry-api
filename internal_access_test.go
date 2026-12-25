@@ -27,18 +27,17 @@ func TestGraphQLAccess(t *testing.T) {
 	}{
 		{"through public nginx", "127.0.0.1:5000", map[string]string{"X-Real-IP": "203.0.113.7"}, http.StatusForbidden},
 		{"through public nginx with forged user", "127.0.0.1:5000", map[string]string{
-			"X-Real-IP": "203.0.113.7", internalUserIDHeader: "2", routerSignatureHeader: "any",
+			"X-Real-IP": "203.0.113.7", internalUserIDHeader: "2",
 		}, http.StatusForbidden},
 		{"empty proxy header", "127.0.0.1:5000", map[string]string{"X-Real-IP": ""}, http.StatusForbidden},
 		{"through another proxy", "127.0.0.1:5000", map[string]string{"X-Forwarded-For": "10.0.0.1"}, http.StatusForbidden},
 		{"directly to the public port with forged user", "203.0.113.7:5000", map[string]string{internalUserIDHeader: "2"}, http.StatusForbidden},
 		{"public ipv6", "[2001:db8::1]:5000", nil, http.StatusForbidden},
-		{"router without user", "127.0.0.1:5000", map[string]string{routerSignatureHeader: "any"}, http.StatusUnauthorized},
-		{"router with blank user", "127.0.0.1:5000", map[string]string{routerSignatureHeader: "any", internalUserIDHeader: " "}, http.StatusUnauthorized},
-		{"router with user", "127.0.0.1:5000", map[string]string{routerSignatureHeader: "any", internalUserIDHeader: "2"}, http.StatusOK},
-		{"alerts without user on host network", "127.0.0.1:5000", nil, http.StatusOK},
-		{"internal service on ipv6 loopback", "[::1]:5000", nil, http.StatusOK},
-		{"internal service on docker network", "172.18.0.5:5000", nil, http.StatusOK},
+		{"internal service without user", "127.0.0.1:5000", nil, http.StatusUnauthorized},
+		{"internal service with blank user", "127.0.0.1:5000", map[string]string{internalUserIDHeader: " "}, http.StatusUnauthorized},
+		{"internal service on host network", "127.0.0.1:5000", map[string]string{internalUserIDHeader: "2"}, http.StatusOK},
+		{"internal service on ipv6 loopback", "[::1]:5000", map[string]string{internalUserIDHeader: "2"}, http.StatusOK},
+		{"internal service on docker network", "172.18.0.5:5000", map[string]string{internalUserIDHeader: "2"}, http.StatusOK},
 	}
 
 	for _, tc := range testCases {

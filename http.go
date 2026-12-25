@@ -58,7 +58,7 @@ func newHTTPHandler(cfg config, store appStore, logrusInstance *logrus.Logger) h
 	server.AroundOperations(graph.HiveAccessMiddleware)
 	server.AroundFields(telemetrymetrics.GraphQLResolverMiddleware)
 
-	router.With(requireInternalCaller).Handle("/graphql", server)
+	router.With(requireInternalCaller, requireUser).Handle("/graphql", server)
 	router.With(requireInternalCaller).Get("/graphql", playground.Handler("GraphQL playground", "/graphql"))
 
 	router.With(func(next http.Handler) http.Handler {

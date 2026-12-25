@@ -76,11 +76,11 @@ func TestAnomalyAccess(t *testing.T) {
 		wantSaved                          bool
 	}{
 		{"own hives only", swarm.URL, "1", list, `{"data":{"anomalies":{"anomalies":[{"id":"100","kind":"SUDDEN_LOSS"}]}}}`, false},
-		{"no user", swarm.URL, "", list, `{"data":{"anomalies":{"anomalies":[]}}}`, false},
+		{"no user", swarm.URL, "", list, `{"error":"Unauthorized: Missing user"}`, false},
 		{"swarm-api is down", "http://127.0.0.1:1", "1", list, `{"data":{"anomalies":{"message":"Internal server error"}}}`, false},
 		{"feedback for own hive", swarm.URL, "1", feedback, `{"data":{"setAnomalyFeedback":{"id":"100","feedback":"SWARM"}}}`, true},
 		{"feedback for foreign hive", swarm.URL, "2", feedback, `{"data":{"setAnomalyFeedback":{"message":"Anomaly not found"}}}`, false},
-		{"feedback without user", swarm.URL, "", feedback, `{"data":{"setAnomalyFeedback":{"message":"Anomaly not found"}}}`, false},
+		{"feedback without user", swarm.URL, "", feedback, `{"error":"Unauthorized: Missing user"}`, false},
 		{"feedback when swarm-api is down", "http://127.0.0.1:1", "1", feedback, `{"data":{"setAnomalyFeedback":{"message":"Internal server error"}}}`, false},
 	}
 	for _, tc := range testCases {

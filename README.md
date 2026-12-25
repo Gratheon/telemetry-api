@@ -51,9 +51,9 @@ Most flexible and type-safe for web-app, not versioned. Available at `/graphql` 
 - `addPopulationMetric(hiveId, fields, inspectionId, timestamp)` - Add population data
 - `setAnomalyFeedback(id, feedback)` - Save what has really happened
 
-Queries and mutations with a `hiveId` answer "Hive not found" (code 4007) if the hive does not belong to the user in
-`internal-userId`. graphql-router always sends it. Internal services that send no user (alerts for metric rules,
-image-splitter for population metrics) are trusted and not checked.
+Every GraphQL request must name a user in the `internal-userId` header, otherwise it gets 401. This also applies to
+internal services: graphql-router, alerts (owner of the rule) and image-splitter (owner of the photos) send it.
+Queries and mutations with a `hiveId` answer "Hive not found" (code 4007) if the hive does not belong to that user.
 
 See [schema.graphql](schema.graphql) for full API specification.
 

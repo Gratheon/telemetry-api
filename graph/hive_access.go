@@ -27,13 +27,11 @@ func HiveAccessMiddleware(ctx context.Context, next graphql.OperationHandler) gr
 }
 
 // requireHive refuses hives that do not belong to the user of the request.
-//
-// SECURITY: internal services that do not name a user (alerts, image-splitter) are trusted.
-// requireInternalCaller guarantees that requests of graphql-router always have a user.
+// The HTTP layer already requires a user, a missing one here must never mean "trusted".
 func (r *Resolver) requireHive(ctx context.Context, hiveID string) error {
 	userID := telemetry.UserID(ctx)
 	if userID == "" {
-		return nil
+		return hiveAccessError(hiveID, nil, nil)
 	}
 
 	if hives, ok := ctx.Value(hiveAccessKey{}).(*operationHives); ok {

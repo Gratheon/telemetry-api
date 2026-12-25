@@ -17,6 +17,12 @@ type resolverStoreMock struct {
 	readPopulation      []telemetry.PopulationMetricRecord
 }
 
+type allHivesOwned struct{}
+
+func (allHivesOwned) OwnedHives(_ context.Context, _ string, hiveIDs []string) ([]string, error) {
+	return hiveIDs, nil
+}
+
 func (m *resolverStoreMock) Ping(context.Context) error { return nil }
 func (m *resolverStoreMock) Close() error               { return nil }
 func (m *resolverStoreMock) ReadMetrics(_ context.Context, hiveID string, rangeMin int, field string, maxPoints *int) ([]telemetry.MetricPoint, error) {
@@ -69,15 +75,32 @@ func TestTemperatureCelsiusReturnsMetricList(t *testing.T) {
 	store := &resolverStoreMock{
 		readMetricsResult: []telemetry.MetricPoint{{T: time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC), V: float64Ptr(21.5)}},
 	}
-	resolver := &queryResolver{&Resolver{Store: store}}
+	resolver := &queryResolver{&Resolver{Store: store, Hives: allHivesOwned{}}}
 
-	result, err := resolver.TemperatureCelsius(context.Background(), "hive-1", intPtr(15), nil)
+	result, err := resolver.TemperatureCelsius(telemetry.WithUserID(context.Background(), "1"), "hive-1", intPtr(15), nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	list, ok := result.(*model.MetricFloatList)
 	if !ok || len(list.Metrics) != 1 || *list.Metrics[0].V != 21.5 {
 		t.Fatalf("unexpected metric list: %#v", result)
+	}
+}
+
+func TestTemperatureCelsiusRefusesMissingUser(t *testing.T) {
+	store := &resolverStoreMock{}
+	resolver := &queryResolver{&Resolver{Store: store, Hives: allHivesOwned{}}}
+
+	result, err := resolver.TemperatureCelsius(context.Background(), "hive-1", intPtr(15), nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	telemetryErr, ok := result.(*model.TelemetryError)
+	if !ok || telemetryErr.Message == nil || *telemetryErr.Message != "Hive not found" {
+		t.Fatalf("expected telemetry error, got %#v", result)
+	}
+	if store.readMetricsArgs != nil {
+		t.Fatal("metrics must not be read without a user")
 	}
 }
 

@@ -60,7 +60,7 @@ func TestGraphQLHiveOwnership(t *testing.T) {
 	}{
 		{"owner", swarm.URL, "1", ""},
 		{"foreign user", swarm.URL, "2", "Hive not found"},
-		{"internal service without user", downURL, "", ""},
+		{"internal service without user", swarm.URL, "", "Unauthorized: Missing user"},
 		{"swarm-api is down", downURL, "1", "Internal server error"},
 	}
 	for field, selection := range fields {

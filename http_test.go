@@ -98,7 +98,9 @@ func (m *integrationStoreMock) WritePopulationMetrics(_ context.Context, _ strin
 
 func newIntegrationServer(t *testing.T, store *integrationStoreMock) *httptest.Server {
 	t.Helper()
+	swarm := newSwarmStub(t, map[string]string{"7": "1", "10": "1", "199": "1"})
 	return httptest.NewServer(newHTTPHandler(config{
+		SwarmAPIURL:           swarm.URL,
 		TestAuthBypassEnabled: true,
 		LogLevel:              "error",
 	}, store, logger.New(logger.LoggerConfig{LogLevel: logger.LogLevelError})))
@@ -145,7 +147,7 @@ func graphqlRequest(t *testing.T, client *http.Client, baseURL, query string, va
 	resp, body := doJSONRequest(t, client, http.MethodPost, baseURL+"/graphql", map[string]interface{}{
 		"query":     query,
 		"variables": variables,
-	}, map[string]string{})
+	}, map[string]string{internalUserIDHeader: "1"})
 
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("expected graphql 200, got %d: %s", resp.StatusCode, string(body))
@@ -404,7 +406,7 @@ func TestGraphQLTemperatureQueries(t *testing.T) {
 				}
 			}
 		`, map[string]interface{}{
-			"hiveId":       "hive-1",
+			"hiveId":       "10",
 			"timeRangeMin": 0,
 		})
 
@@ -425,7 +427,7 @@ func TestGraphQLTemperatureQueries(t *testing.T) {
 				}
 			}
 		`, map[string]interface{}{
-			"hiveId":       "hive-1",
+			"hiveId":       "10",
 			"timeRangeMin": 15,
 			"maxPoints":    100,
 		})

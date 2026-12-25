@@ -40,7 +40,7 @@ type HiveAccess interface {
 
 type userIDKey struct{}
 
-// WithUserID stores the user on whose behalf an internal service calls. Empty if it did not say.
+// WithUserID stores the user on whose behalf an internal service calls.
 func WithUserID(ctx context.Context, userID string) context.Context {
 	return context.WithValue(ctx, userIDKey{}, userID)
 }
